@@ -9,6 +9,7 @@ const tr = (english, chinese) => zh ? chinese : english;
 if (zh) {
   document.documentElement.lang = "zh-CN";
   $("baseline").href += "?lang=zh";
+  $("compare").href += "?lang=zh";
   document.title = "数据集 / 美股行情 — Vortex + DuckDB";
   document.querySelectorAll("[data-zh]").forEach(el => el.textContent = el.dataset.zh);
 }
@@ -585,7 +586,7 @@ for (const [i, q] of window.QUERIES.entries()) {
   const el = document.createElement("section");
   el.id = q.id;
   const [title, note] = questions[i];
-  el.innerHTML = `<div class="band"><div class="line"><b>${title}</b> <a href="#${q.id}">#${i + 1}</a><span class="right"><button class="copy">${tr("copy", "复制")}</button> <button class="run">${tr("run", "运行")}</button></span></div><div class="note">${note}</div><div class="line params">${Object.entries(
+  el.innerHTML = `<div class="band"><div class="line"><b>${title}</b> <a href="#${q.id}">#${i + 1}</a> <a href="compare.html?lang=${tr('en','zh')}#${q.id}">${tr('Compare','对比')}</a><span class="right"><button class="copy">${tr("copy", "复制")}</button> <button class="run">${tr("run", "运行")}</button></span></div><div class="note">${note}</div><div class="line params">${Object.entries(
     q.params,
   )
     .map(

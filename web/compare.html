@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parquet vs Vortex · DuckDB-WASM</title><link rel="icon" href="data:,"><style>
+*{box-sizing:border-box}body{max-width:960px;margin:auto;padding:24px 16px 56px;color:#142b39;font:16px/1.55 system-ui,sans-serif}nav,.tools{display:flex;gap:16px;align-items:center;flex-wrap:wrap}nav a:last-child{margin-left:auto}a{color:#145d9e;text-underline-offset:3px}h1{font-size:clamp(28px,5vw,46px);line-height:1.1;letter-spacing:-.035em}p{max-width:78ch}select{font:inherit;padding:5px;border-radius:5px;background:white;color:inherit}.tools{margin:26px 0 12px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:10px 8px;border-bottom:1px solid #d7e1e5}th:first-child,td:first-child{text-align:left}thead{background:#edf3f5;position:sticky;top:0}td a{display:block;font-weight:600}small{display:block;color:#496171}td:last-child a{color:#006451}tr:target,tr:hover{background:#fff5da}tfoot{font-weight:700}details{margin-top:24px}summary{cursor:pointer} @media(max-width:550px){body{padding:16px 10px}td,th{padding:9px 3px;font-size:13px}small{font-size:12px}nav{gap:10px;font-size:14px}}
+</style>
+<nav><a id="home">Vortex</a><a id="other">Parquet</a><a href="https://github.com/alitrack/stocks-vortex-demo#paired-test">GitHub</a><a id="lang"></a></nav>
+<h1>Parquet vs Vortex</h1>
+<p id="lead"></p><p id="tip"></p>
+<div class="tools"><select id="metric" aria-label="Metric"></select><select id="round" aria-label="Run"></select></div>
+<table><thead><tr><th id="query"></th><th>Parquet</th><th>Vortex</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+<details open><summary id="method"></summary><p id="notes"></p></details>
+<script>
+const data = [["q01", [636.6, 628.9, 644.7], [653.0, 655.7, 656.1], 124330, 217096],
+["q05", [77.6, 75.4, 77.8], [108.7, 108.7, 109.7], 386004, 487588],
+["q04", [80.3, 80.6, 82.4], [91.7, 92.2, 107.0], 196211, 374944],
+["q06", [77.4, 78.2, 78.8], [95.2, 97.0, 93.7], 508597, 983292],
+["q02", [1240.4, 1240.5, 1242.4], [4244.7, 4259.1, 4257.2], 148133645, 198262436],
+["q03", [178.6, 181.0, 178.4], [91.2, 93.3, 91.8], 0, 0],
+["a1", [441.4, 440.9, 442.9], [359.4, 358.8, 358.9], 0, 0],
+["a2", [341.8, 358.6, 356.8], [138.5, 141.1, 139.7], 0, 0],
+["q07", [1457.5, 1473.9, 1475.5], [5506.1, 5524.8, 5540.8], 174009981, 240947480],
+["a3", [391.6, 392.2, 392.6], [542.1, 572.3, 543.4], 0, 0],
+["a4", [400.9, 389.3, 389.7], [107.3, 106.4, 135.0], 0, 0],
+["a5", [254.2, 258.2, 256.8], [123.4, 123.1, 123.6], 0, 0],
+["q08", [625.2, 622.8, 624.9], [107.1, 107.2, 107.1], 0, 0],
+["q07", [605.7, 625.2, 608.4], [174.4, 176.3, 174.5], 0, 0],
+["j1", [11423.9, 11492.1, 11407.6], [9737.2, 9673.9, 9672.8], 0, 0],
+["j1", [11788.9, 11174.6, 11091.4], [8521.1, 8521.1, 8568.8], 0, 0],
+["q01", [62.4, 58.9, 61.6], [69.7, 57.1, 55.9], 0, 0],
+["q05", [58.1, 58.7, 56.0], [54.1, 54.5, 57.8], 0, 0],
+["a2", [344.7, 359.2, 342.4], [2536.2, 2541.0, 2524.3], 0, 0],
+["q07", [607.8, 625.0, 611.6], [4006.5, 4089.0, 3974.2], 0, 0],
+["q01", [605.8, 602.7, 645.6], [598.5, 637.9, 637.9], 0, 0],
+["q05", [75.9, 77.1, 78.9], [94.0, 90.7, 93.4], 0, 0]];
+const $ = id => document.getElementById(id);
+const zh = new URLSearchParams(location.search).get('lang') === 'zh';
+const t = (en,cn) => zh ? cn : en;
+document.documentElement.lang=t('en','zh-CN');
+const suffix='?lang='+t('en','zh');
+$('home').href='./'+suffix;
+$('other').href='https://alitrack.github.io/stocks-parquet-demo/'+suffix;
+$('lang').textContent=t('中文','English');
+$('lang').href='?lang='+t('zh','en')+location.hash;
+$('lead').textContent=t('14 queries on 43,360,773 rows. Parquet finished the sequence sooner. Vortex took longer to load, then ran Q07 faster by reusing imported DuckDB tables.','4,336 万行行情，14 条查询。整套操作 Parquet 用时更短。Vortex 首次导入耗时较长，复用 DuckDB 内存表后，再查 Q07 更快。');
+$('tip').textContent=t('Click a number to open that SQL in a new tab. Start with Q01 (IBM), then run Q07 twice per tab on desktop. Large scans can load hundreds of MB. Links open default inputs. They do not replay cache state.','点数字，在新标签页打开对应 SQL。先试 Q01（IBM 周线），再用桌面浏览器在两版各跑两遍 Q07。大查询可能下载数百 MB。链接使用默认参数，缓存状态取决于当前浏览器。');
+$('query').textContent=t('Click order','操作顺序');
+$('method').textContent=t('How to read the results','怎么看这些数字');
+$('notes').textContent=t('Recorded locally in Chromium, three sessions per edition, 22 clicks each. Times include preparation and SQL, excluding navigation and export. Totals use the median of session sums. Data bytes exclude engines and scripts. J1 keeps only two columns in the Vortex edition. Restoring other columns costs time even on a cache hit. All 66 CSV pairs matched, allowing reordered ties.','本地 Chromium 记录，每版三轮，每轮 22 次点击。时间含准备与 SQL，排除页面导航和导出。总计先逐轮求和，再取中位数。行情字节不含引擎和脚本。Vortex 版 J1 只保留两列，缓存命中后仍需花时间恢复其他列。允许并列项换序后，66 对 CSV 全部一致。');
+const metric=$('metric'),round=$('round');
+metric.add(new Option(t('Elapsed · ms','耗时 · 毫秒')));metric.add(new Option(t('Stock data · bytes','行情下载 · 字节')));
+round.add(new Option(t('Median','中位数')));for(let n=1;n<=3;n++)round.add(new Option(t('Run ','第 ')+n+t('',' 轮')));
+const label={0:t('IBM weekly','IBM 周线'),1:t('Intraday lookup','日内点查'),4:t('Daily scan','日线扫描'),8:t('First scan','首次扫描'),13:t('Resident','复用内存'),14:t('First join','首次关联'),15:t('Repeat join','重复关联'),16:t('After join','关联后'),17:t('After join','关联后'),18:t('Restore daily','恢复日线'),19:t('Restore quotes','恢复日内报价'),20:t('Reload','刷新后'),21:t('After reload','刷新后')};
+function render(){
+ const bytes=metric.selectedIndex===1;round.disabled=bytes;
+ const fmt=n=>n.toLocaleString('en-US',{minimumFractionDigits:bytes?0:1,maximumFractionDigits:bytes?0:1});
+ const pick=values=>round.selectedIndex?values[round.selectedIndex-1]:[...values].sort((a,b)=>a-b)[1];
+ const seen=new Set();
+ document.querySelector('tbody').innerHTML=data.map((row,i)=>{
+  const key=row[0],id=seen.has(key)?key+'-'+i:key;seen.add(key);
+  return `<tr id="${id}"><td>${key.toUpperCase()}<small>${label[i]||''}</small></td>`+['other','home'].map((dest,j)=>`<td><a target="_blank" rel="noopener" href="${$(dest).href}#${key}" aria-label="${j?'Vortex':'Parquet'} ${key} ${fmt(bytes?row[j+3]:pick(row[j+1]))}">${fmt(bytes?row[j+3]:pick(row[j+1]))}</a></td>`).join('')+'</tr>';
+ }).join('');
+ document.querySelector('tfoot').innerHTML='<tr><td>'+t('Total','总计')+'</td>'+[1,2].map(j=>'<td>'+fmt(pick([0,1,2].map(k=>data.reduce((s,r)=>s+(bytes?r[j+2]:r[j][k]),0))))+'</td>').join('')+'</tr>';
+}
+metric.onchange=round.onchange=render;render();
+if(location.hash)$(location.hash.slice(1))?.scrollIntoView({block:'center'});
+</script></html>

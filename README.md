@@ -1,6 +1,10 @@
 # Stock queries in the browser with Vortex
 
-This local experiment reuses the [Parquet demo](https://github.com/alitrack/stocks-parquet-demo/tree/4e221f9756acc42d3133c71d38d033d883b21ad9) and its 14 SQL examples. Keep Parquet for the public site. In three desktop Chromium sessions per edition, loading Vortex into DuckDB improved repeated scans but increased the total wait and downloaded more stock data.
+[Compare all 14 queries](https://alitrack.github.io/stocks-vortex-demo/compare.html) · [中文对比](https://alitrack.github.io/stocks-vortex-demo/compare.html?lang=zh) · [Vortex demo](https://alitrack.github.io/stocks-vortex-demo/) · [Parquet demo](https://alitrack.github.io/stocks-parquet-demo/)
+
+Try Q01 first for a small IBM lookup. Run Q07 twice in each tab to see the effect of reusing imported tables. For reproducible timings use the scripted sequence below. The comparison page shows recorded local measurements and links to both live editions.
+
+This experiment reuses the [Parquet demo](https://github.com/alitrack/stocks-parquet-demo/tree/4e221f9756acc42d3133c71d38d033d883b21ad9) and its 14 SQL examples. Keep Parquet for the public site. In three desktop Chromium sessions per edition, loading Vortex into DuckDB improved repeated scans but increased the total wait and downloaded more stock data.
 
 ## Reproduce
 
