@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DuckDB-WASM · Parquet vs Vortex · ClickHouse</title><link rel="icon" href="data:,"><style>
+<title>DuckDB-WASM &amp; chDB-WASM · ClickHouse</title><link rel="icon" href="data:,"><style>
 *{box-sizing:border-box}body{max-width:960px;margin:auto;padding:24px 16px 56px;color:#142b39;font:16px/1.55 system-ui,sans-serif}nav,.tools{display:flex;gap:16px;align-items:center;flex-wrap:wrap}nav a:last-child{margin-left:auto}a{color:#145d9e;text-underline-offset:3px}h1{font-size:clamp(28px,5vw,46px);line-height:1.1;letter-spacing:-.035em}p{max-width:78ch}select{font:inherit;padding:5px;border-radius:5px;background:white;color:inherit}.tools{margin:26px 0 12px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:10px 8px;border-bottom:1px solid #d7e1e5}th:first-child,td:first-child{text-align:left}thead{background:#edf3f5;position:sticky;top:0}td a{display:block;font-weight:600}small{display:block;color:#496171}td:nth-child(3) a{color:#006451}tr:target,tr:hover{background:#fff5da}tfoot{font-weight:700}details{margin-top:24px}summary{cursor:pointer} @media(max-width:550px){body{padding:16px 10px}td,th{padding:9px 3px;font-size:13px}small{font-size:12px}nav{gap:10px;font-size:14px}}
 th:last-child,td:last-child{background:#fff5d9;color:#563c08}td:last-child a{color:inherit}table{scroll-margin-top:4px}@media(max-width:420px){td,th{font-size:12px;padding:9px 2px}th:last-child{max-width:76px}td{overflow-wrap:anywhere}td:first-child{max-width:75px}}
+@media(max-width:600px){table{display:block;overflow:auto}td,th{overflow-wrap:normal;white-space:nowrap;padding:8px 5px}td:first-child,th:last-child{max-width:none}td:first-child{position:sticky;left:0;background:white}thead{position:static}}
 </style>
-<nav><a id="home">Vortex</a><a id="other">Parquet</a><a href="https://github.com/alitrack/stocks-vortex-demo#paired-test">GitHub</a><a id="lang"></a></nav>
-<h1>Parquet vs Vortex</h1>
+<nav><a id="chdb">chDB</a><a id="home">Vortex</a><a id="other">Parquet</a><a href="https://github.com/alitrack/stocks-vortex-demo#paired-test">GitHub</a><a id="lang"></a></nav>
+<h1>DuckDB-WASM &amp; chDB-WASM</h1>
 <p id="lead"></p><p id="server"></p><p id="tip"></p>
 <div class="tools"><select id="metric" aria-label="Metric"></select><select id="round" aria-label="Run"></select></div>
-<table><thead><tr><th id="query"></th><th>Parquet</th><th>Vortex</th><th>ClickHouse<small id="remote"></small></th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+<table><thead><tr><th id="query"></th><th>Parquet<small>DuckDB</small></th><th>Vortex<small>DuckDB</small></th><th>chDB<small>Parquet</small></th><th>ClickHouse<small id="remote"></small></th></tr></thead><tbody></tbody><tfoot></tfoot></table>
 <details open><summary id="method"></summary><p id="notes"></p></details>
 <script>
 const data = [["q01", [636.6, 628.9, 644.7], [653.0, 655.7, 656.1], 124330, 217096],
@@ -38,15 +39,16 @@ const zh = new URLSearchParams(location.search).get('lang') === 'zh';
 const t = (en,cn) => zh ? cn : en;
 document.documentElement.lang=t('en','zh-CN');
 const suffix='?lang='+t('en','zh');
+$('chdb').href='https://alitrack.github.io/stocks-chdb-demo/'+suffix;
 $('home').href='./'+suffix;
 $('other').href='https://alitrack.github.io/stocks-parquet-demo/'+suffix;
 $('lang').textContent=t('中文','English');
 $('lang').href='?lang='+t('zh','en')+location.hash;
-$('lead').textContent=t('14 queries on 43,360,773 rows. Parquet finished the sequence sooner. Vortex took longer to load, then ran Q07 faster by reusing imported DuckDB tables.','4,336 万行行情，14 条查询。整套操作 Parquet 用时更短。Vortex 首次导入耗时较长，复用 DuckDB 内存表后，再查 Q07 更快。');
-$('tip').textContent=t('Click a number to open that SQL in a new tab. Start with Q01 (IBM), then run Q07 twice per tab on desktop. Large scans can load hundreds of MB. Links open default inputs. They do not replay cache state.','点数字，在新标签页打开对应 SQL。先试 Q01（IBM 周线），再用桌面浏览器在两版各跑两遍 Q07。大查询可能下载数百 MB。链接使用默认参数，缓存状态取决于当前浏览器。');
+$('lead').textContent=t('14 queries, 43,360,773 rows. DuckDB reads Parquet or imports Vortex. Single-threaded chDB reads Parquet with intraday shards rewritten to V1 for correct volume sums. These browser sessions ran in separate batches. File encoding and engine startup costs differ.','4,336 万行，14 道查询。DuckDB 直读 Parquet 或导入 Vortex。单线程 chDB 读取 Parquet，日内分片改用 V1 编码以保证成交量求和正确。三版分批实测，编码和引擎加载成本都有差异。');
+$('tip').textContent=t('Click a number to open that SQL in a new tab. Start with Q01 (IBM), then run Q07 twice per tab on desktop. Large scans can load hundreds of MB. Links open default inputs. They do not replay cache state.','点数字，在新标签页打开对应 SQL。先试 Q01（IBM 周线），再用桌面浏览器在三个浏览器版本各跑两遍 Q07。大查询可能下载数百 MB。链接使用默认参数，缓存状态取决于当前浏览器。');
 $('query').textContent=t('Click order','操作顺序');
 $('method').textContent=t('How to read the results','怎么看这些数字');
-$('notes').textContent=t('Recorded locally in Chromium, three sessions per edition, 22 clicks each. Times include preparation and SQL, excluding navigation and export. Totals use the median of session sums. Data bytes exclude engines and scripts. J1 keeps only two columns in the Vortex edition. Restoring other columns costs time even on a cache hit. All 66 CSV pairs matched, allowing reordered ties.','本地 Chromium 记录，每版三轮，每轮 22 次点击。时间含准备与 SQL，排除页面导航和导出。总计先逐轮求和，再取中位数。行情字节不含引擎和脚本。Vortex 版 J1 只保留两列，缓存命中后仍需花时间恢复其他列。允许并列项换序后，66 对 CSV 全部一致。');
+$('notes').textContent=t('Recorded locally in Chromium, three sessions per edition, 22 clicks each. Times include preparation and SQL, excluding navigation and export. Totals use the median of session sums. Data bytes exclude engines and scripts. J1 keeps only two columns in the Vortex edition. Restoring other columns costs time even on a cache hit. All 66 chDB exports matched the DuckDB results after normalizing decimal units and ignoring row order.','本地 Chromium 记录，每版三轮，每轮 22 次点击。时间含准备与 SQL，排除页面导航和导出。总计先逐轮求和，再取中位数。行情字节不含引擎和脚本。Vortex 版 J1 只保留两列，缓存命中后仍需花时间恢复其他列。统一小数单位并忽略行序后，66 份 chDB 导出与 DuckDB 结果一致。');
 const metric=$('metric'),round=$('round');
 metric.add(new Option(t('Elapsed · ms','耗时 · 毫秒')));metric.add(new Option(t('Stock data · bytes','行情下载 · 字节')));
 round.add(new Option(t('Median','中位数')));for(let n=1;n<=3;n++)round.add(new Option(t('Run ','第 ')+n+t('',' 轮')));
@@ -54,13 +56,38 @@ const label={0:t('IBM weekly','IBM 周线'),1:t('Intraday lookup','日内点查'
 // Original site, three independent pages in Q01–Q08 order. Nanoseconds by trial.
 const serverNs = [[5031665, 1275861, 1206353, 636435, 1345985, 1449577, 654955, 732012], [4427001, 913340, 809258, 690080, 614182, 565397, 496024, 635438], [4422783, 815997, 653723, 618897, 611211, 551086, 531478, 656410]];
 $('server').textContent=t('ClickHouse runs the eight original examples on a remote server. The gold column shows its reported time on the first occurrence of each example. Select a run to inspect each sample.','ClickHouse 原站在远程服务器执行 8 道原题。金色列在每题首次出现时列出原站报告的时间，可切换轮次查看单次记录。');
-$('notes').textContent+=t(' ClickHouse samples were collected separately on 2026-12-27 using the original site defaults, including chart output and pagination. Server caching is uncontrolled. These times exclude browser data preparation and cannot measure speedups over the two browser paths. SQL dialects, rounding and output units can differ. For example, the browser CSV stores Q01 peak in thousandths of a dollar.',' ClickHouse 数据于 2026-12-27 单独采集，沿用原站图表和分页设置。服务端缓存状态未知，耗时不含浏览器数据准备，不能据此计算相对加速比。两端的 SQL 方言、舍入和输出单位可能不同。例如浏览器两版 Q01 的 CSV 最高价以千分之一美元为单位。');
+$('notes').textContent+=t(' ClickHouse samples were collected separately on 2026-12-27 using the original site defaults, including chart output and pagination. Server caching is uncontrolled. These times exclude browser data preparation and cannot measure speedups over the browser paths. SQL dialects, rounding and output units can differ. For example, the DuckDB CSV stores Q01 peak in thousandths of a dollar.',' ClickHouse 数据于 2026-12-27 单独采集，沿用原站图表和分页设置。服务端缓存状态未知，耗时不含浏览器数据准备，不能据此计算相对加速比。两端的 SQL 方言、舍入和输出单位可能不同。例如DuckDB 两版 Q01 的 CSV 最高价以千分之一美元为单位。');
 function original(key,first,bytes,pick){
  if(!/^q0[1-8]$/.test(key))return '—';
  const n=Number(key.slice(1));
  const text=first&&!bytes?(pick(serverNs.map(run=>run[n-1]))/1e6).toFixed(2):t('Open','原题');
  return `<a target="_blank" rel="noopener" href="https://trillionrows.com/dataset/stocks#query-${n}" aria-label="ClickHouse ${key} ${text}">${text} ↗</a>`;
 }
+const chRuns = [
+["q01", [1381.6, 1443.0, 1427.2], 124330],
+["q05", [140.5, 104.3, 103.3], 489545],
+["q04", [126.5, 89.7, 90.2], 196211],
+["q06", [85.9, 91.3, 90.8], 508597],
+["q02", [2390.1, 2307.5, 2310.4], 148133645],
+["q03", [372.2, 404.7, 340.1], 0],
+["a1", [663.1, 640.7, 641.1], 0],
+["a2", [404.3, 374.3, 374.2], 0],
+["q07", [1942.3, 1925.3, 1892.7], 220916180],
+["a3", [705.1, 675.1, 673.4], 0],
+["a4", [524.0, 507.5, 522.8], 0],
+["a5", [371.7, 374.6, 371.3], 0],
+["q08", [578.7, 540.9, 587.0], 0],
+["q07", [571.5, 569.5, 589.4], 0],
+["j1", [12079.0, 11824.2, 12106.3], 0],
+["j1", [11860.3, 11791.6, 12388.7], 0],
+["q01", [71.3, 53.2, 72.2], 0],
+["q05", [55.5, 71.4, 69.3], 0],
+["a2", [341.8, 358.5, 385.8], 0],
+["q07", [539.9, 556.7, 557.2], 0],
+["q01", [1390.2, 1360.1, 1429.1], 0],
+["q05", [88.7, 105.3, 111.0], 0]
+];
+if(chRuns.length!==data.length||chRuns.some(([key],i)=>key!==data[i][0]))throw Error('Query order mismatch');
 function render(){
  const bytes=metric.selectedIndex===1;round.disabled=bytes;
  $('remote').textContent=bytes?t('Original SQL','原题入口'):t('Server · ms','服务端 · 毫秒');
@@ -69,9 +96,12 @@ function render(){
  const seen=new Set();
  document.querySelector('tbody').innerHTML=data.map((row,i)=>{
   const key=row[0],id=seen.has(key)?key+'-'+i:key;seen.add(key);
-  return `<tr id="${id}"><td>${key.toUpperCase()}<small>${label[i]||''}</small></td>`+['other','home'].map((dest,j)=>`<td><a target="_blank" rel="noopener" href="${$(dest).href}#${key}" aria-label="${j?'Vortex':'Parquet'} ${key} ${fmt(bytes?row[j+3]:pick(row[j+1]))}">${fmt(bytes?row[j+3]:pick(row[j+1]))}</a></td>`).join('')+'<td>'+original(key,id===key,bytes,pick)+'</td></tr>';
+  const chValue=fmt(bytes?chRuns[i][2]:pick(chRuns[i][1]));
+  const chCell=`<td><a target="_blank" rel="noopener" href="${$('chdb').href}#${key}" aria-label="chDB ${key} ${chValue}">${chValue}</a></td>`;
+  return `<tr id="${id}"><td>${key.toUpperCase()}<small>${label[i]||''}</small></td>`+['other','home'].map((dest,j)=>`<td><a target="_blank" rel="noopener" href="${$(dest).href}#${key}" aria-label="${j?'Vortex':'Parquet'} ${key} ${fmt(bytes?row[j+3]:pick(row[j+1]))}">${fmt(bytes?row[j+3]:pick(row[j+1]))}</a></td>`).join('')+chCell+'<td>'+original(key,id===key,bytes,pick)+'</td></tr>';
  }).join('');
- document.querySelector('tfoot').innerHTML='<tr><td>'+t('Total','总计')+'</td>'+[1,2].map(j=>'<td>'+fmt(pick([0,1,2].map(k=>data.reduce((s,r)=>s+(bytes?r[j+2]:r[j][k]),0))))+'</td>').join('')+'<td>—</td></tr>';
+ const chTotal=pick([0,1,2].map(k=>chRuns.reduce((s,r)=>s+(bytes?r[2]:r[1][k]),0)));
+ document.querySelector('tfoot').innerHTML='<tr><td>'+t('Total','总计')+'</td>'+[1,2].map(j=>'<td>'+fmt(pick([0,1,2].map(k=>data.reduce((s,r)=>s+(bytes?r[j+2]:r[j][k]),0))))+'</td>').join('')+'<td>'+fmt(chTotal)+'</td><td>—</td></tr>';
 }
 metric.onchange=round.onchange=render;render();
 if(location.hash)$(location.hash.slice(1))?.scrollIntoView({block:'center'});
