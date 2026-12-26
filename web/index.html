@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>datasets / stocks — Vortex + DuckDB</title>
+    <link rel="stylesheet" href="stocks.css" />
+  </head>
+  <body>
+    <header>
+      <div class="line">
+        <h1>
+          <a href="https://trillionrows.com/dataset/stocks"><span data-zh="数据集">datasets</span></a> /
+          <a href="#tables"><span data-zh="股票">stocks</span></a>
+        </h1>
+        <small><span data-zh="金融">finance</span></small><span><span data-zh="Vortex → DuckDB-WASM">Vortex → DuckDB-WASM</span></span>
+        <div class="right">
+          <a
+            class="button"
+            href="https://github.com/alitrack/stocks-parquet-demo"
+            >Parquet GitHub ↗</a
+          >
+          <button id="language" lang="zh-CN">中文</button>
+          <button id="theme">dark</button>
+        </div>
+      </div><span data-zh="美股历史行情 — Andy Pavlo 收集的两组未复权价格，1970–2006 年日线与 2008–2011 年日内报价。">Historical US stocks collected by Andy Pavlo. Unadjusted daily prices from 1970–2006 and intraday quotes from 2008–2011.</span></header>
+    <main>
+      <div id="tables" class="band line">
+        <b id="summary"><span data-zh="载入文件目录…">Loading file catalog…</span></b>
+        <nav class="right">
+          <a href="#get"><span data-zh="获取">Get data</span></a> · <a href="#examples"><span data-zh="示例">Examples</span></a> ·
+          <a href="#bench"><span data-zh="性能">Performance</span></a> · <a href="#docs"><span data-zh="文档">Docs</span></a>
+        </nav>
+      </div>
+      <div id="catalog"></div>
+      <p><a id="baseline" href="https://alitrack.github.io/stocks-parquet-demo/"><span data-zh="切换到相同数据的 Parquet 对照站 ↗">Compare with the Parquet edition ↗</span></a></p>
+      <section id="panel" hidden></section>
+      <h2 id="get"><span data-zh="获取数据">Get it</span></h2>
+      <div class="band line">
+        <b><span data-zh="使用 DuckDB">Use DuckDB</span></b><button id="cli">CLI</button
+        ><button id="python">Python</button
+        ><a class="button" href="#examples"><span data-zh="浏览器运行 ↓">Run in browser ↓</span></a
+        ><button class="right" id="copy"><span data-zh="复制">Copy</span></button>
+      </div>
+      <pre id="snippet"></pre>
+      <div class="line info">
+        <span data-zh="本地 DuckDB 需安装 Vortex 扩展。">Install the Vortex extension for native DuckDB.</span>
+        <span id="engineStatus" class="right" role="status"><span data-zh="首次读取加载两个 WASM 引擎，约 58 MB。">First read loads two WASM engines (~58 MB).</span></span>
+        <span id="mCached"></span>
+      </div>
+      <h2 id="examples"><span data-zh="查询示例">Example queries</span></h2>
+      <div id="cards"></div>
+      <h2 id="bench"><span data-zh="性能">Performance</span></h2>
+      <p data-zh="本页记录本次会话最近一次运行。总时间含数据准备与 SQL，不含首次启动 DuckDB。解码含 Vortex 初始化、文件打开与 Arrow 转换。已导入的表可复用。">Latest run per example in this tab. Total includes data preparation and SQL after DuckDB startup. Decode includes Vortex startup, file opening and Arrow conversion. Imported tables stay in memory.</p>
+      <div class="scroll"><table><thead><tr><th data-zh="示例">Query</th><th data-zh="新导入文件">New files</th><th>IPC</th><th data-zh="解码">Decode</th><th data-zh="导入">Import</th><th>SQL</th><th data-zh="总计">Total</th></tr></thead><tbody id="timings"></tbody></table></div>
+      <p data-zh="大查询建议使用桌面浏览器。每次转换一个分片，Arrow 数据会展开。上表 IPC 为累计字节数，不代表峰值内存。">Use a desktop browser for large scans. Each shard expands into Arrow before import. IPC is cumulative volume, not peak memory.</p>
+      <h2 id="docs"><span data-zh="文档">Documentation</span></h2>
+      <div class="band"><b><span data-zh="数据表">Tables</span></b></div>
+      <div id="schema"></div>
+      <div class="band"><b><span data-zh="数据说明">Reading the data</span></b></div>
+      <p><span data-zh="两张行情表共 43,296,867 行，另外 63,906 行来自三张辅助表。日线按代码首字母分片，日内按年份和代码范围分片。单股查询优先加载匹配行组所需的列，全表分析使用完整分片。浏览器可在本地缓存已校验的文件，清除站点数据可释放空间。">The two price tables contain 43,296,867 rows. Three reference tables add 63,906. Daily files split by initial, intraday files by year and symbol range. Single-stock queries load selected columns from matching row groups when possible. Full scans use original shards. Clear site data to remove verified files cached by your browser.</span></p>
+      <p><span data-zh="日线价格保留历史报价，拆股前后的价格不能直接用来算收益。早期部分 high、low 和 open 为零，不能当成真实成交价。源数据中的无效日线日期 0000-00-00 在导入时映射至 1970-01-01。日内 volume 是累计值。报价量和成交量含义不同。">Prices are unadjusted. Account for splits before calculating returns. Some early high, low and open values use zero for missing prices. Import maps invalid daily dates (0000-00-00) to 1970-01-01. Intraday volume is cumulative. Quote size and traded volume measure different things.</span></p>
+      <footer><span data-zh="数据与页面设计参考">Data and design inspired by</span><a href="https://trillionrows.com/dataset/stocks"
+          >ClickHouse · Trillion Rows / stocks</a
+        >
+        ·
+        <a href="https://github.com/ClickHouse/datasets/tree/main/stocks"
+          ><span data-zh="原始加载说明">Original loading instructions</span></a
+        >
+        ·
+        <a href="https://github.com/alitrack/stocks-parquet-demo"
+          ><span data-zh="Parquet 对照版源码">Parquet baseline source</span></a
+        >
+        · <a href="#tables"><span data-zh="返回顶部 ↑">Back to top ↑</span></a>
+      </footer>
+    </main>
+    <script src="queries.js"></script>
+    <script type="module" src="stocks.js"></script>
+  </body>
+</html>
